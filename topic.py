@@ -156,3 +156,156 @@ def run():
 
 if __name__ == "__main__":
     run()
+
+
+import ollama
+
+# -------------------------------
+# CHATBOT CONFIGURATION
+# -------------------------------
+
+MODEL = "llama3.2:1b"
+CONTEXT_SIZE = 4096
+MAX_OUTPUT = 512
+
+SYSTEM_PROMPT = """
+You are a helpful AI assistant.
+Answer questions in simple language.
+Remember the previous conversation.
+Understand follow-up questions.
+Give beginner-friendly explanations.
+"""
+
+# Store conversation history
+conversation_history = []
+
+
+# -------------------------------
+# MANAGE CONTEXT WINDOW
+# -------------------------------
+
+def manage_context():
+
+    global conversation_history
+
+    # Approximate context budget.
+    # Keep space for system prompt and AI response.
+    MAX_HISTORY_CHARS = 10000
+
+    total_chars = sum(
+        len(message["content"])
+        for message in conversation_history
+    )
+
+    # Remove oldest messages when history becomes too large
+    while total_chars > MAX_HISTORY_CHARS and conversation_history:
+
+        removed = conversation_history.pop(0)
+
+        total_chars -= len(removed["content"])
+
+
+# -------------------------------
+# ASK AI
+# -------------------------------
+
+def ask_ai(question):
+
+    # Add user question
+    conversation_history.append({
+        "role": "user",
+        "content": question
+    })
+
+    # Manage context size
+    manage_context()
+
+    # Prepare messages
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT
+        }
+    ] + conversation_history
+
+    # Send messages to Ollama
+    response = ollama.chat(
+        model=MODEL,
+        messages=messages,
+        options={
+            "num_ctx": CONTEXT_SIZE,
+            "num_predict": MAX_OUTPUT,
+            "temperature": 0.7
+        }
+    )
+
+    # Get AI response
+    answer = response["message"]["content"]
+
+    # Save AI response
+    conversation_history.append({
+        "role": "assistant",
+        "content": answer
+    })
+
+    # Manage history again
+    manage_context()
+
+    return answer
+
+
+# -------------------------------
+# MAIN CHATBOT
+# -------------------------------
+
+def main():
+
+    print("\n================================")
+    print("     OLLAMA AI CHATBOT")
+    print("================================")
+
+    print("Model:", MODEL)
+    print("Context Window:", CONTEXT_SIZE, "tokens")
+
+    print("\nCommands:")
+    print("Type 'exit' to close chatbot")
+    print("Type 'reset' to clear conversation")
+
+    while True:
+
+        question = input("\nYou: ").strip()
+
+        if not question:
+            continue
+
+        if question.lower() == "exit":
+            print("Chatbot closed. Goodbye!")
+            break
+
+        if question.lower() == "reset":
+
+            conversation_history.clear()
+
+            print("Conversation history cleared!")
+            continue
+
+        try:
+
+            print("\nAI is thinking...")
+
+            answer = ask_ai(question)
+
+            print("\nAI:", answer)
+
+        except Exception as error:
+
+            print("\nError:", error)
+            print("Check whether Ollama is running.")
+
+
+# -------------------------------
+# RUN PROGRAM
+# -------------------------------
+
+if __name__ == "__main__":
+    main()

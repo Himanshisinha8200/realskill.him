@@ -4,7 +4,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 
-MODEL = os.getenv("NOVA_MODEL", "qwen2.5:1.5b")
+MODEL = os.getenv("NOVA_MODEL", "qwen2.5:0.5b")
 URL = "http://127.0.0.1:11434/api/chat"
 
 
