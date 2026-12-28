@@ -1,107 +1,157 @@
 from engine import ask
 
 
-def run():
-    print("\n================================")
-    print("       AI TEACHING CHATBOT")
-    print("================================")
+ROLE = """
+You are an intelligent AI learning assistant.
+Teach the given topic in a clear and organized way.
+Follow the selected level and language strictly.
+Complete every requested section.
+"""
 
-    # Enter topic
+
+def run():
+
+    print("\n===================================")
+    print("       SMART AI LEARNING SYSTEM")
+    print("===================================")
+
+    # STEP 1: Topic
     topic = input("\nEnter Topic: ").strip()
 
     if not topic:
-        print("Please enter a valid topic!")
+        print("Topic cannot be empty!")
         return
 
-    # Select learning level
-    levels = {
-        "1": "beginner",
-        "2": "intermediate",
-        "3": "advanced"
-    }
-
+    # STEP 2: Learning Level
     print("\nSelect Learning Level:")
     print("1. Beginner")
     print("2. Intermediate")
     print("3. Advanced")
 
-    choice = input("\nEnter your choice (1/2/3): ").strip()
-    level = levels.get(choice, "beginner")
+    levels = {
+        "1": "Beginner",
+        "2": "Intermediate",
+        "3": "Advanced"
+    }
 
-    # Select output language
+    level = levels.get(input("Enter choice: ").strip())
+
+    if not level:
+        print("Invalid level!")
+        return
+
+    # STEP 3: Language
+    print("\nSelect Language:")
+    print("1. Hindi")
+    print("2. English")
+    print("3. Hinglish")
+
     languages = {
         "1": "Hindi",
-        "2": "Hinglish",
-        "3": "English"
+        "2": "English",
+        "3": "Hinglish"
     }
 
-    print("\nSelect Output Language:")
-    print("1. Hindi")
-    print("2. Hinglish")
-    print("3. English")
+    language = languages.get(input("Enter choice: ").strip())
 
-    lang_choice = input("\nEnter your choice (1/2/3): ").strip()
-    language = languages.get(lang_choice, "Hinglish")
+    if not language:
+        print("Invalid language!")
+        return
 
-    # Language instructions
-    language_instructions = {
-        "Hindi": (
-            "Write the complete answer in Hindi using "
-            "Devanagari script. Use simple Hindi."
+    print("\n===================================")
+    print("       GENERATING YOUR LESSON")
+    print("===================================")
+
+    # STEP 4: Automatic complete learning package
+    sections = [
+        (
+            "1. TOPIC EXPLANATION",
+            "Explain the topic with definition, "
+            "important concepts and easy examples."
         ),
-
-        "Hinglish": (
-            "Write in Hinglish using Roman Hindi. "
-            "Mix Hindi and English words naturally."
+        (
+            "2. REAL-WORLD EXAMPLES",
+            "Give 5 practical real-world examples "
+            "and explain their uses."
         ),
-
-        "English": (
-            "Write the complete answer in simple, "
-            "clear English only."
+        (
+            "3. APPLICATIONS",
+            "Explain 5 important applications of this topic."
+        ),
+        (
+            "4. FIVE MULTIPLE CHOICE QUESTIONS",
+            "Create exactly 5 MCQs with four options "
+            "A, B, C, D. Give correct answers and "
+            "short explanations."
+        ),
+        (
+            "5. TOPIC SUMMARY",
+            "Give a short summary with 5 key points "
+            "and a conclusion."
         )
-    }
+    ]
 
-    # Create AI prompt
-    prompt = f"""
-    Explain the topic: {topic}
+    for title, task in sections:
 
-    Student Level: {level}
+        print("\n" + "=" * 50)
+        print(title)
+        print("=" * 50)
 
-    Output Language: {language}
+        prompt = f"""
+        Topic: {topic}
+        Learning Level: {level}
+        Language: {language}
 
-    Language Instructions:
-    {language_instructions[language]}
+        Task: {task}
 
-    Include:
-    1. Simple definition
-    2. One everyday example
-    3. Two practical applications
-    4. Short conclusion
+        Instructions:
+        - Use the selected language only.
+        - Match the selected learning level.
+        - Give accurate information.
+        - Use headings and bullet points.
+        - Explain clearly and completely.
+        """
 
-    Use simple and easy-to-understand language.
-    Keep the answer under 150 words.
-    Follow the selected language strictly.
-    """
+        answer = ask(
+            ROLE,
+            prompt,
+            temperature=0.3,
+            num_predict=800
+        )
 
-    system_prompt = (
-        "You are a friendly AI teacher. "
-        "Teach students with simple explanations "
-        "and clear examples. Always follow the "
-        "requested output language."
-    )
+        print(answer if answer else "Response unavailable.")
 
-    # Generate AI response
-    print("\n================================")
-    print("       AI GENERATED ANSWER")
-    print("================================\n")
+    # STEP 5: Temperature comparison
+    print("\n" + "=" * 50)
+    print("6. TEMPERATURE SETTINGS COMPARISON")
+    print("=" * 50)
 
-    response = ask(system_prompt, prompt)
+    for temp in [0.2, 0.5, 0.7, 1.0]:
 
-    print(response)
+        print(f"\n--- Temperature: {temp} ---")
 
-    print("\n================================")
-    print("          THANK YOU!")
-    print("================================")
+        prompt = f"""
+        Explain {topic} in approximately 40 words.
+        Include one example.
+
+        Level: {level}
+        Language: {language}
+
+        Explain naturally using this sampling temperature.
+        """
+
+        answer = ask(
+            ROLE,
+            prompt,
+            temperature=temp,
+            num_predict=200
+        )
+
+        print(answer if answer else "Response unavailable.")
+
+    print("\n===================================")
+    print("       LEARNING COMPLETED!")
+    print("===================================")
 
 
 if __name__ == "__main__":
