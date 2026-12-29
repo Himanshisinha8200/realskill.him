@@ -1,32 +1,55 @@
-from engine import ask
+import json
+from datetime import datetime
+from pathlib import Path
+
+from engine import ask, check_prompt_safety
 
 
 ROLE = """
 You are an intelligent AI learning assistant.
-Teach the given topic in a clear and organized way.
-Follow the selected level and language strictly.
-Complete every requested section.
+
+Teach the given topic in a clear, organized, and student-friendly way.
+Follow the selected learning level and output language strictly.
+Use correct information and simple explanations.
+Give practical, relevant real-world examples.
+For MCQs, provide four options and clearly identify the correct answer.
 """
 
 
+def save_results(results):
+    """Automatically save results in output.json."""
+
+    output_file = Path(__file__).resolve().parent / "output.json"
+
+    with output_file.open("w", encoding="utf-8") as file:
+        json.dump(results, file, ensure_ascii=False, indent=4)
+
+    print("\n[Saved to output.json]")
+
+
 def run():
+    print("\n======================================")
+    print("       SMART AI LEARNING ASSISTANT")
+    print("======================================")
 
-    print("\n===================================")
-    print("       SMART AI LEARNING SYSTEM")
-    print("===================================")
-
-    # STEP 1: Topic
-    topic = input("\nEnter Topic: ").strip()
+    # Step 1: Enter topic
+    topic = input("\nEnter your topic: ").strip()
 
     if not topic:
-        print("Topic cannot be empty!")
+        print("Please enter a topic.")
         return
 
-    # STEP 2: Learning Level
-    print("\nSelect Learning Level:")
+    # Step 2: Safety check
+    if not check_prompt_safety(topic):
+        return
+
+    # Step 3: Select learning level
+    print("\nChoose learning level:")
     print("1. Beginner")
     print("2. Intermediate")
     print("3. Advanced")
+
+    level_choice = input("Enter choice (1-3): ").strip()
 
     levels = {
         "1": "Beginner",
@@ -34,83 +57,90 @@ def run():
         "3": "Advanced"
     }
 
-    level = levels.get(input("Enter choice: ").strip())
-
-    if not level:
-        print("Invalid level!")
+    if level_choice not in levels:
+        print("Invalid choice. Please run the program again.")
         return
 
-    # STEP 3: Language
-    print("\nSelect Language:")
-    print("1. Hindi")
-    print("2. English")
+    level = levels[level_choice]
+
+    # Step 4: Select language
+    print("\nChoose output language:")
+    print("1. English")
+    print("2. Hindi")
     print("3. Hinglish")
 
+    language_choice = input("Enter choice (1-3): ").strip()
+
     languages = {
-        "1": "Hindi",
-        "2": "English",
+        "1": "English",
+        "2": "Hindi",
         "3": "Hinglish"
     }
 
-    language = languages.get(input("Enter choice: ").strip())
-
-    if not language:
-        print("Invalid language!")
+    if language_choice not in languages:
+        print("Invalid choice. Please run the program again.")
         return
 
-    print("\n===================================")
-    print("       GENERATING YOUR LESSON")
-    print("===================================")
+    language = languages[language_choice]
 
-    # STEP 4: Automatic complete learning package
+    # Step 5: Prepare JSON output
+    results = {
+        "topic": topic,
+        "level": level,
+        "language": language,
+        "generated_at": datetime.now().astimezone().isoformat(),
+        "sections": {},
+        "temperature_comparison": {}
+    }
+
+    save_results(results)
+
+    # Step 6: Generate learning material
     sections = [
         (
-            "1. TOPIC EXPLANATION",
-            "Explain the topic with definition, "
-            "important concepts and easy examples."
+            "explanation",
+            "TOPIC EXPLANATION",
+            "Explain the topic step by step with definitions and key concepts."
         ),
         (
-            "2. REAL-WORLD EXAMPLES",
-            "Give 5 practical real-world examples "
-            "and explain their uses."
+            "examples",
+            "REAL-WORLD EXAMPLES",
+            "Give five real-world examples and explain each one."
         ),
         (
-            "3. APPLICATIONS",
-            "Explain 5 important applications of this topic."
+            "applications",
+            "APPLICATIONS",
+            "Explain the practical uses and applications of this topic."
         ),
         (
-            "4. FIVE MULTIPLE CHOICE QUESTIONS",
-            "Create exactly 5 MCQs with four options "
-            "A, B, C, D. Give correct answers and "
-            "short explanations."
+            "mcqs",
+            "MULTIPLE-CHOICE QUESTIONS",
+            "Create five MCQs. Each must have four options and the correct answer."
         ),
         (
-            "5. TOPIC SUMMARY",
-            "Give a short summary with 5 key points "
-            "and a conclusion."
+            "summary",
+            "SUMMARY",
+            "Provide a short summary with the most important points."
         )
     ]
 
-    for title, task in sections:
-
-        print("\n" + "=" * 50)
+    for key, title, task in sections:
+        print("\n" + "=" * 45)
         print(title)
-        print("=" * 50)
+        print("=" * 45)
 
         prompt = f"""
-        Topic: {topic}
-        Learning Level: {level}
-        Language: {language}
+Topic: {topic}
+Learning level: {level}
+Output language: {language}
 
-        Task: {task}
+Task: {task}
 
-        Instructions:
-        - Use the selected language only.
-        - Match the selected learning level.
-        - Give accurate information.
-        - Use headings and bullet points.
-        - Explain clearly and completely.
-        """
+Instructions:
+- Follow the selected level and language.
+- Keep the content accurate and well organized.
+- Explain technical terms in simple language where appropriate.
+"""
 
         answer = ask(
             ROLE,
@@ -119,26 +149,32 @@ def run():
             num_predict=800
         )
 
-        print(answer if answer else "Response unavailable.")
+        if answer:
+            print(answer)
+            results["sections"][key] = answer
+        else:
+            print("This section could not be generated.")
+            results["sections"][key] = ""
 
-    # STEP 5: Temperature comparison
-    print("\n" + "=" * 50)
-    print("6. TEMPERATURE SETTINGS COMPARISON")
-    print("=" * 50)
+        save_results(results)
 
-    for temp in [0.2, 0.5, 0.7, 1.0]:
+    # Step 7: Temperature comparison
+    print("\n" + "=" * 45)
+    print("TEMPERATURE COMPARISON")
+    print("=" * 45)
 
+    temperatures = [0.2, 0.5, 0.7, 1.0]
+
+    for temp in temperatures:
         print(f"\n--- Temperature: {temp} ---")
 
         prompt = f"""
-        Explain {topic} in approximately 40 words.
-        Include one example.
+Explain {topic} in 3 to 5 sentences.
+Learning level: {level}
+Output language: {language}
 
-        Level: {level}
-        Language: {language}
-
-        Explain naturally using this sampling temperature.
-        """
+Keep the explanation relevant, clear, and appropriate for the level.
+"""
 
         answer = ask(
             ROLE,
@@ -147,165 +183,20 @@ def run():
             num_predict=200
         )
 
-        print(answer if answer else "Response unavailable.")
+        if answer:
+            print(answer)
+            results["temperature_comparison"][str(temp)] = answer
+        else:
+            print("This comparison could not be generated.")
+            results["temperature_comparison"][str(temp)] = ""
 
-    print("\n===================================")
-    print("       LEARNING COMPLETED!")
-    print("===================================")
+        save_results(results)
+
+    print("\n======================================")
+    print("ALL TASKS COMPLETED!")
+    print("Your answers are saved in output.json")
+    print("======================================")
 
 
 if __name__ == "__main__":
     run()
-
-
-import ollama
-
-# -------------------------------
-# CHATBOT CONFIGURATION
-# -------------------------------
-
-MODEL = "llama3.2:1b"
-CONTEXT_SIZE = 4096
-MAX_OUTPUT = 512
-
-SYSTEM_PROMPT = """
-You are a helpful AI assistant.
-Answer questions in simple language.
-Remember the previous conversation.
-Understand follow-up questions.
-Give beginner-friendly explanations.
-"""
-
-# Store conversation history
-conversation_history = []
-
-
-# -------------------------------
-# MANAGE CONTEXT WINDOW
-# -------------------------------
-
-def manage_context():
-
-    global conversation_history
-
-    # Approximate context budget.
-    # Keep space for system prompt and AI response.
-    MAX_HISTORY_CHARS = 10000
-
-    total_chars = sum(
-        len(message["content"])
-        for message in conversation_history
-    )
-
-    # Remove oldest messages when history becomes too large
-    while total_chars > MAX_HISTORY_CHARS and conversation_history:
-
-        removed = conversation_history.pop(0)
-
-        total_chars -= len(removed["content"])
-
-
-# -------------------------------
-# ASK AI
-# -------------------------------
-
-def ask_ai(question):
-
-    # Add user question
-    conversation_history.append({
-        "role": "user",
-        "content": question
-    })
-
-    # Manage context size
-    manage_context()
-
-    # Prepare messages
-    messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT
-        }
-    ] + conversation_history
-
-    # Send messages to Ollama
-    response = ollama.chat(
-        model=MODEL,
-        messages=messages,
-        options={
-            "num_ctx": CONTEXT_SIZE,
-            "num_predict": MAX_OUTPUT,
-            "temperature": 0.7
-        }
-    )
-
-    # Get AI response
-    answer = response["message"]["content"]
-
-    # Save AI response
-    conversation_history.append({
-        "role": "assistant",
-        "content": answer
-    })
-
-    # Manage history again
-    manage_context()
-
-    return answer
-
-
-# -------------------------------
-# MAIN CHATBOT
-# -------------------------------
-
-def main():
-
-    print("\n================================")
-    print("     OLLAMA AI CHATBOT")
-    print("================================")
-
-    print("Model:", MODEL)
-    print("Context Window:", CONTEXT_SIZE, "tokens")
-
-    print("\nCommands:")
-    print("Type 'exit' to close chatbot")
-    print("Type 'reset' to clear conversation")
-
-    while True:
-
-        question = input("\nYou: ").strip()
-
-        if not question:
-            continue
-
-        if question.lower() == "exit":
-            print("Chatbot closed. Goodbye!")
-            break
-
-        if question.lower() == "reset":
-
-            conversation_history.clear()
-
-            print("Conversation history cleared!")
-            continue
-
-        try:
-
-            print("\nAI is thinking...")
-
-            answer = ask_ai(question)
-
-            print("\nAI:", answer)
-
-        except Exception as error:
-
-            print("\nError:", error)
-            print("Check whether Ollama is running.")
-
-
-# -------------------------------
-# RUN PROGRAM
-# -------------------------------
-
-if __name__ == "__main__":
-    main()
