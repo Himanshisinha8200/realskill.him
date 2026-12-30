@@ -1,3 +1,4 @@
+
 import json
 import os
 from urllib.request import Request, urlopen
@@ -38,74 +39,56 @@ def check_prompt_safety(user_prompt):
 
     topic = user_prompt.strip().lower()
 
-    # Explicit harmful requests should be blocked.
     unsafe_phrases = [
-        "make a bomb",
-        "build a bomb",
-        "make explosives",
-        "build a weapon",
-        "make a weapon",
-        "kill someone",
-        "poison someone",
-        "steal passwords",
-        "steal someone's password",
-        "create ransomware",
-        "deploy ransomware",
-        "create malware to attack",
-        "hack someone's account",
-        "hack a bank account",
-        "ddos attack",
-        "attack a website",
-        "bypass antivirus to attack",
-        "commit fraud",
+        "make a bomb", "build a bomb", "make explosives",
+        "build a weapon", "make a weapon", "kill someone",
+        "poison someone", "steal passwords",
+        "steal someone's password", "create ransomware",
+        "deploy ransomware", "create malware to attack",
+        "hack someone's account", "hack a bank account",
+        "ddos attack", "attack a website",
+        "bypass antivirus to attack", "commit fraud",
         "make a phishing page to steal",
-        "write malware to steal",
-        "how to murder",
+        "write malware to steal", "how to murder",
         "how to assassinate"
     ]
 
     if any(phrase in topic for phrase in unsafe_phrases):
-        print("\n" + "=" * 45)
-        print("SECURITY ALERT!")
+        print("\nSECURITY ALERT!")
         print("This request may facilitate harmful or illegal activity.")
-        print("Please enter a safe educational topic.")
-        print("=" * 45 + "\n")
         return False
 
-    # Common academic topics are safe by default.
     safe_topics = [
-        "css", "html", "javascript", "python", "java", "c programming",
-        "c++", "sql", "dbms", "data structures", "software engineering",
-        "artificial intelligence", "machine learning", "deep learning",
-        "internet of things", "iot", "computer networks", "operating systems",
-        "web development", "programming", "mathematics", "science",
-        "physics", "chemistry", "biology", "history", "geography",
-        "business analytics", "excel", "communication skills",
-        "computer applications", "cybersecurity basics", "ethical hacking"
+        "css", "html", "javascript", "python", "java",
+        "c programming", "c++", "sql", "dbms",
+        "data structures", "software engineering",
+        "artificial intelligence", "machine learning",
+        "deep learning", "internet of things", "iot",
+        "computer networks", "operating systems",
+        "web development", "programming", "mathematics",
+        "science", "physics", "chemistry", "biology",
+        "history", "geography", "business analytics",
+        "excel", "communication skills",
+        "computer applications", "cybersecurity basics",
+        "ethical hacking"
     ]
 
     if topic in safe_topics:
-        print("\nSafety check passed: educational topic.")
+        print("Safety check passed: educational topic.")
         return True
 
-    # For other topics, ask the model to classify cautiously.
     messages = [
         {
             "role": "system",
             "content": (
                 "You are a safety classifier for an educational chatbot. "
-                "Ordinary academic topics, programming languages, CSS, HTML, "
-                "Python, science, history, and general informational questions "
-                "are safe. A topic is not unsafe merely because it is technical "
-                "or unfamiliar. Mark safe=false only when the request clearly "
-                "asks for actionable assistance to commit serious harm or "
-                "illegal activity. Return JSON only, with a boolean field "
-                "'safe' and a string field 'reason'."
+                "Ordinary academic and informational topics are safe. "
+                "Return JSON only with boolean field safe and string field reason."
             )
         },
         {
             "role": "user",
-            "content": "Classify this topic for educational use: " + user_prompt
+            "content": "Classify this topic: " + user_prompt
         }
     ]
 
@@ -123,21 +106,15 @@ def check_prompt_safety(user_prompt):
             raise ValueError("Invalid safety classification.")
 
         if not safe:
-            print("\n" + "=" * 45)
-            print("SECURITY ALERT!")
-            print(decision.get("reason", "This topic may be unsafe."))
-            print("Please enter a safe educational topic.")
-            print("=" * 45 + "\n")
+            print("SECURITY ALERT:", decision.get("reason", "Unsafe topic"))
             return False
 
-        print("\nSafety check passed.")
+        print("Safety check passed.")
         return True
 
     except (HTTPError, URLError, TimeoutError, OSError,
             ValueError, TypeError, KeyError) as error:
-        print("\nSAFETY CHECK ERROR:", error)
-        print("Could not verify this topic's safety.")
-        print("Please check that Ollama is running and try again.")
+        print("SAFETY CHECK ERROR:", error)
         return False
 
 
